@@ -3,7 +3,6 @@
   "outputDirectory": "public",
   "installCommand": "npm install",
   "framework": "other",
-  "nodeVersion": "18.x",
   "regions": ["auto"],
   "env": {
     "NODE_ENV": "production"
