@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campaign Tracker - Online</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232636;
+    --border: #2e3247;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e8eaf0;
+    --muted: #7b80a0;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-dot { 
+    width: 8px; 
+    height: 8px; 
+    border-radius: 50%; 
+    background: var(--accent); 
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .container { 
+    max-width: 1400px; 
+    margin: 0 auto; 
+    padding: 20px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 24px;
+    width: fit-content;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--muted);
+    border: none;
+    background: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .tab.active { 
+    background: var(--accent); 
+    color: #fff; 
+  }
+
+  .tab:hover { 
+    color: var(--text); 
+  }
+
+  /* Month Picker */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .month-nav button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .month-nav button:hover { 
+    border-color: var(--accent); 
+    color: var(--accent); 
+  }
+
+  .month-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    min-width: 140px;
+    text-align: center;
+  }
+
+  /* Calendar */
+  .calendar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .cal-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cal-day-name {
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    border-right: 1px solid var(--border);
+  }
+
+  .cal-day-name:last-child { border-right: none; }
+
+  .cal-body {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+
+  .cal-date {
+    aspect-ratio: 1;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    transition: all 0.2s;
+    min-height: 80px;
+    font-size: 12px;
+  }
+
+  .cal-date:last-child { border-right: none; }
+  .cal-date:hover { background: var(--surface); }
+  .cal-date.other-month { opacity: 0.3; }
+  .cal-date.today { background: rgba(108,99,255,0.08); border: 2px solid var(--accent); }
+  .cal-date.selected { background: rgba(108,99,255,0.15); }
+
+  .cal-date-num {
+    font-weight: 700;
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+
+  .cal-date-count {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Form Controls */
+  .entry-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 6px;
+  }
+
+  .form-group input, 
+  .form-group select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus, 
+  .form-group select:focus { 
+    border-color: var(--accent); 
+    background: var(--surface2);
+  }
+
+  /* Cards */
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .card-header {
+    background: var(--surface2);
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .card-header h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  thead th {
+    background: var(--surface2);
+    padding: 8px 10px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border);
+  }
+
+  thead th:first-child { text-align: left; }
+
+  tbody td {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  tbody td:first-child { text-align: left; font-weight: 600; }
+  tbody tr:hover { background: rgba(108,99,255,0.04); }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 6px;
+    color: var(--text);
+    font-size: 11px;
+    text-align: center;
+    outline: none;
+  }
+
+  input[type="number"]:focus { 
+    border-color: var(--accent); 
+  }
+
+  .total-cell {
+    font-weight: 600;
+    color: var(--accent2);
+    background: rgba(0,212,170,0.08);
+  }
+
+  /* Buttons */
+  .btn-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    padding: 8px 18px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 13px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { 
+    background: #5a52d5; 
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { 
+    border-color: var(--accent); 
+    color: var(--accent);
+  }
+
+  .btn-success {
+    background: var(--accent2);
+    color: #000;
+  }
+
+  .btn-success:hover { 
+    background: #00b896;
+    transform: translateY(-1px);
+  }
+
+  /* Summary */
+  .summary-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .summary-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .summary-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  /* Performance Cards */
+  .perf-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .perf-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .perf-name {
+    font-weight: 700;
+    font-size: 12px;
+    margin-bottom: 8px;
+    color: var(--accent);
+  }
+
+  .perf-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    padding: 4px 0;
+  }
+
+  .perf-row .label { color: var(--muted); }
+  .perf-row .value { font-weight: 600; color: var(--text); }
+
+  /* Summary Table */
+  .summary-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: auto;
+  }
+
+  #summaryBody tr:nth-child(odd) { background: rgba(108,99,255,0.02); }
+
+  /* Export/Import */
+  .export-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  input[type="file"] { display: none; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--accent2);
+    color: #000;
+    padding: 12px 18px;
+    border-radius: 6px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 1000;
+    font-size: 13px;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  h3 {
+    margin: 16px 0 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+  }
+
+  .hidden { display: none; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    header {
+      padding: 12px 16px;
+    }
+
+    .container { 
+      padding: 12px;
+    }
+
+    .logo {
+      font-size: 16px;
+    }
+
+    .tabs {
+      width: 100%;
+      justify-content: flex-start;
+      overflow-x: auto;
+    }
+
+    .entry-controls {
+      grid-template-columns: 1fr;
+    }
+
+    .summary-container {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .perf-cards {
+      grid-template-columns: 1fr;
+    }
+
+    .month-nav {
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .month-title {
+      flex-grow: 1;
+      text-align: center;
+    }
+
+    .cal-date {
+      min-height: 70px;
+      font-size: 10px;
+    }
+
+    table {
+      font-size: 10px;
+    }
+
+    thead th, tbody td {
+      padding: 6px 4px;
+    }
+
+    button {
+      padding: 6px 14px;
+      font-size: 12px;
+    }
+
+    .summary-value {
+      font-size: 20px;
+    }
+
+    #toast {
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .logo {
+      font-size: 14px;
+    }
+
+    .tab {
+      padding: 6px 12px;
+      font-size: 11px;
+    }
+
+    .month-nav button {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .summary-container {
+      grid-template-columns: 1fr;
+    }
+
+    .btn-group {
+      width: 100%;
+    }
+
+    button {
+      flex: 1;
+      min-width: 80px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <span>Campaign Tracker</span>
+  </div>
+  <div class="header-right">
+    <span>📱 Web Version</span>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('calendar')">📅 Calendar</button>
+    <button class="tab" onclick="switchTab('entry')">📝 Entry</button>
+    <button class="tab" onclick="switchTab('summary')">📊 Summary</button>
+  </div>
+
+  <!-- ===== CALENDAR TAB ===== -->
+  <div id="tab-calendar">
+    <div class="month-nav">
+      <button onclick="prevMonth()">← Prev</button>
+      <div class="month-title" id="monthTitle">January 2025</div>
+      <button onclick="nextMonth()">Next →</button>
+    </div>
+
+    <div class="calendar">
+      <div class="cal-header">
+        <div class="cal-day-name">Sun</div>
+        <div class="cal-day-name">Mon</div>
+        <div class="cal-day-name">Tue</div>
+        <div class="cal-day-name">Wed</div>
+        <div class="cal-day-name">Thu</div>
+        <div class="cal-day-name">Fri</div>
+        <div class="cal-day-name">Sat</div>
+      </div>
+      <div class="cal-body" id="calBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== DATA ENTRY TAB ===== -->
+  <div id="tab-entry" style="display: none;">
+    <div class="entry-controls">
+      <div class="form-group">
+        <label>Month</label>
+        <input type="month" id="monthInput" onchange="updateTeamList()">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="entryDate" onchange="loadEntryData()">
+      </div>
+      <div class="form-group">
+        <label>Team Member</label>
+        <select id="teamMember" onchange="loadEntryData()">
+          <option value="">Select member...</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="entry-card">
+      <div class="card-header">
+        <h2>Activity Data</h2>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Email</th>
+            <th>SMS</th>
+            <th>Whatsapp</th>
+            <th>Journey</th>
+            <th>APN</th>
+            <th>WPN</th>
+            <th>Error</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="entryBody"></tbody>
+      </table>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-primary" onclick="saveEntry()">✓ Save</button>
+      <button class="btn-secondary" onclick="clearEntry()">Clear</button>
+    </div>
+  </div>
+
+  <!-- ===== SUMMARY TAB ===== -->
+  <div id="tab-summary" style="display: none;">
+    <div class="export-controls">
+      <button class="btn-success" onclick="exportToExcel()">⬇ Export Excel</button>
+      <button class="btn-secondary" onclick="document.getElementById('uploadFile').click()">⬆ Import Excel</button>
+      <input type="file" id="uploadFile" accept=".xlsx,.xls" onchange="importExcel()">
+    </div>
+
+    <div class="month-nav">
+      <button onclick="prevSummaryMonth()">← Prev</button>
+      <div class="month-title" id="summaryMonthTitle">January 2025</div>
+      <button onclick="nextSummaryMonth()">Next →</button>
+    </div>
+
+    <h3>📊 KPIs</h3>
+    <div class="summary-container" id="summaryKpis"></div>
+
+    <h3>👥 Team Performance</h3>
+    <div class="perf-cards" id="perfCards"></div>
+
+    <h3>📋 Detailed Records</h3>
+    <div class="summary-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Staff</th>
+            <th>Email</th>
+            <th>SMS</th>
+            <th>WA</th>
+            <th>Journey</th>
+            <th>APN</th>
+            <th>WPN</th>
+            <th>Error</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ========== Configuration ==========
+const TEAM_MEMBERS = ['Priya', 'Raj', 'Amit', 'Sneha', 'Marcus'];
+const PLATFORMS = ['Email', 'SMS', 'Whatsapp', 'Journey', 'APN', 'WPN', 'Error Count'];
+
+let currentDate = new Date();
+let currentSummaryMonth = new Date();
+
+// ========== Storage ==========
+function getStorageKey(date, member) {
+  return `entry_${date}_${member}`;
+}
+
+function getEntry(date, member) {
+  const key = getStorageKey(date, member);
+  const data = localStorage.getItem(key);
+  if (!data) {
+    return { Email: 0, SMS: 0, Whatsapp: 0, Journey: 0, APN: 0, WPN: 0, 'Error Count': 0 };
+  }
+  return JSON.parse(data);
+}
+
+function setEntry(date, member, values) {
+  const key = getStorageKey(date, member);
+  localStorage.setItem(key, JSON.stringify(values));
+}
+
+function init() {
+  renderCalendar();
+  updateSummary();
+  document.getElementById('monthInput').valueAsDate = new Date();
+  document.getElementById('entryDate').valueAsDate = new Date();
+  updateTeamList();
+}
+
+// ========== Calendar ==========
+function renderCalendar() {
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+
+  document.getElementById('monthTitle').textContent = 
+    currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startDate = new Date(firstDay);
+  startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+  const calBody = document.getElementById('calBody');
+  calBody.innerHTML = '';
+
+  const today = new Date().toISOString().split('T')[0];
+
+  for (let d = new Date(startDate); d.getMonth() === month || d < new Date(year, month + 1, 1); d.setDate(d.getDate() + 1)) {
+    const dateStr = d.toISOString().split('T')[0];
+    const isOtherMonth = d.getMonth() !== month;
+    const isToday = dateStr === today;
+
+    let entryCount = 0;
+    TEAM_MEMBERS.forEach(member => {
+      const entry = getEntry(dateStr, member);
+      const count = Object.values(entry).reduce((a, b) => a + b, 0);
+      if (count > 0) entryCount += 1;
+    });
+
+    const dateDiv = document.createElement('div');
+    dateDiv.className = `cal-date ${isOtherMonth ? 'other-month' : ''} ${isToday ? 'today' : ''}`;
+    dateDiv.innerHTML = `
+      <div class="cal-date-num">${d.getDate()}</div>
+      ${entryCount > 0 ? `<div class="cal-date-count">${entryCount} entries</div>` : ''}
+    `;
+    dateDiv.onclick = () => selectDateAndTab(dateStr);
+    calBody.appendChild(dateDiv);
+
+    if (d.getDay() === 6 && d.getMonth() !== month && d.getDate() > 7) break;
+  }
+}
+
+function updateTeamList() {
+  const month = document.getElementById('monthInput').value;
+  const select = document.getElementById('teamMember');
+  const currentMember = select.value;
+
+  select.innerHTML = '<option value="">Select member...</option>';
+  TEAM_MEMBERS.forEach(m => {
+    const option = document.createElement('option');
+    option.value = m;
+    option.textContent = m;
+    select.appendChild(option);
+  });
+
+  if (TEAM_MEMBERS.includes(currentMember)) {
+    select.value = currentMember;
+  }
+}
+
+function selectDateAndTab(dateStr) {
+  document.getElementById('entryDate').value = dateStr;
+  document.getElementById('monthInput').value = dateStr.slice(0, 7);
+  updateTeamList();
+  switchTab('entry');
+}
+
+function prevMonth() { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(); }
+function nextMonth() { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(); }
+
+// ========== Entry ==========
+function loadEntryData() {
+  const date = document.getElementById('entryDate').value;
+  const member = document.getElementById('teamMember').value;
+
+  if (!date || !member) { renderEntryTable(null); return; }
+
+  const entry = getEntry(date, member);
+  renderEntryTable(entry);
+}
+
+function renderEntryTable(entry) {
+  const tbody = document.getElementById('entryBody');
+  const fields = ['Email', 'SMS', 'Whatsapp', 'Journey', 'APN', 'WPN', 'Error Count'];
+
+  tbody.innerHTML = `<tr>
+    <td style="font-weight:600">Numbers</td>
+    ${fields.map((f, i) => {
+      const val = entry && entry[f] ? entry[f] : 0;
+      const inputId = `field_${i}`;
+      return `<td><input type="number" id="${inputId}" min="0" value="${val}" onchange="calcTotal()"></td>`;
+    }).join('')}
+    <td class="total-cell" id="totalCell">0</td>
+  </tr>`;
+
+  setTimeout(calcTotal, 100);
+}
+
+function calcTotal() {
+  let sum = 0;
+  for (let i = 0; i < 7; i++) {
+    const inp = document.getElementById(`field_${i}`);
+    if (inp) sum += parseInt(inp.value) || 0;
+  }
+  const tc = document.getElementById('totalCell');
+  if (tc) tc.textContent = sum;
+}
+
+function saveEntry() {
+  const date = document.getElementById('entryDate').value;
+  const member = document.getElementById('teamMember').value;
+
+  if (!date || !member) { showToast('Select date and member', true); return; }
+
+  const fields = ['Email', 'SMS', 'Whatsapp', 'Journey', 'APN', 'WPN', 'Error Count'];
+  const values = {};
+
+  fields.forEach((f, i) => {
+    const inp = document.getElementById(`field_${i}`);
+    values[f] = parseInt(inp?.value) || 0;
+  });
+
+  setEntry(date, member, values);
+  showToast('✓ Entry saved!');
+  renderCalendar();
+  updateSummary();
+}
+
+function clearEntry() {
+  renderEntryTable(null);
+}
+
+// ========== Summary ==========
+function updateSummary() {
+  const year = currentSummaryMonth.getFullYear();
+  const month = currentSummaryMonth.getMonth();
+
+  document.getElementById('summaryMonthTitle').textContent = 
+    currentSummaryMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  renderSummaryData();
+}
+
+function renderSummaryData() {
+  const year = currentSummaryMonth.getFullYear();
+  const month = currentSummaryMonth.getMonth();
+
+  const entries = [];
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+
+  for (let d = new Date(firstDay); d <= lastDay; d.setDate(d.getDate() + 1)) {
+    const dateStr = d.toISOString().split('T')[0];
+    TEAM_MEMBERS.forEach(member => {
+      const entry = getEntry(dateStr, member);
+      if (Object.values(entry).some(v => v > 0)) {
+        entries.push({ date: dateStr, member, ...entry });
+      }
+    });
+  }
+
+  const kpis = { Email: 0, SMS: 0, Whatsapp: 0, Journey: 0, APN: 0, WPN: 0, 'Error Count': 0 };
+  const memberTotals = {};
+
+  entries.forEach(e => {
+    TEAM_MEMBERS.forEach(m => {
+      if (!memberTotals[m]) memberTotals[m] = { Email: 0, SMS: 0, Whatsapp: 0, Journey: 0, APN: 0, WPN: 0, 'Error Count': 0 };
+    });
+    PLATFORMS.forEach(p => {
+      kpis[p] = (kpis[p] || 0) + (e[p] || 0);
+      memberTotals[e.member][p] = (memberTotals[e.member][p] || 0) + (e[p] || 0);
+    });
+  });
+
+  const kpiHtml = Object.entries(kpis).slice(0, 6).map(([k, v]) => `
+    <div class="summary-card">
+      <div class="summary-label">${k}</div>
+      <div class="summary-value">${v}</div>
+    </div>
+  `).join('');
+  document.getElementById('summaryKpis').innerHTML = kpiHtml;
+
+  const perfHtml = Object.entries(memberTotals).map(([name, tots]) => {
+    const total = PLATFORMS.slice(0, 6).reduce((s, p) => s + (tots[p] || 0), 0);
+    return `<div class="perf-card">
+      <div class="perf-name">${name}</div>
+      <div class="perf-row"><span class="label">Email</span><span class="value">${tots.Email}</span></div>
+      <div class="perf-row"><span class="label">SMS</span><span class="value">${tots.SMS}</span></div>
+      <div class="perf-row"><span class="label">WA</span><span class="value">${tots.Whatsapp}</span></div>
+      <div class="perf-row"><span class="label">Journey</span><span class="value">${tots.Journey}</span></div>
+      <div class="perf-row" style="border-top:1px solid var(--border);padding-top:4px;margin-top:4px">
+        <span class="label"><strong>Total</strong></span><span class="value" style="color:var(--accent2)">${total}</span>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('perfCards').innerHTML = perfHtml;
+
+  const tbody = document.getElementById('summaryBody');
+  if (!entries.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">No data</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = entries.map(e => {
+    const total = PLATFORMS.slice(0, 7).reduce((s, p) => s + (e[p] || 0), 0);
+    return `<tr>
+      <td>${formatDate(e.date)}</td>
+      <td>${e.member}</td>
+      <td>${e.Email || 0}</td>
+      <td>${e.SMS || 0}</td>
+      <td>${e.Whatsapp || 0}</td>
+      <td>${e.Journey || 0}</td>
+      <td>${e.APN || 0}</td>
+      <td>${e.WPN || 0}</td>
+      <td>${e['Error Count'] || 0}</td>
+      <td class="total-cell">${total}</td>
+    </tr>`;
+  }).join('');
+}
+
+function prevSummaryMonth() { currentSummaryMonth.setMonth(currentSummaryMonth.getMonth() - 1); updateSummary(); }
+function nextSummaryMonth() { currentSummaryMonth.setMonth(currentSummaryMonth.getMonth() + 1); updateSummary(); }
+
+// ========== Excel ==========
+function exportToExcel() {
+  const year = currentSummaryMonth.getFullYear();
+  const month = currentSummaryMonth.getMonth() + 1;
+
+  const wsData = [
+    ['Date', 'Staff Name', 'Email', 'SMS', 'Whatsapp', 'Journey', 'APN', 'WPN', 'Error Count', 'Total']
+  ];
+
+  const firstDay = new Date(year, month - 1, 1);
+  const lastDay = new Date(year, month, 0);
+
+  for (let d = new Date(firstDay); d <= lastDay; d.setDate(d.getDate() + 1)) {
+    const dateStr = d.toISOString().split('T')[0];
+    TEAM_MEMBERS.forEach(member => {
+      const entry = getEntry(dateStr, member);
+      const hasData = Object.values(entry).some(v => v > 0);
+      
+      if (hasData || d.getDate() === 1) {
+        const row = [
+          d.getDate() === 1 ? dateStr : '',
+          member,
+          entry.Email || 0,
+          entry.SMS || 0,
+          entry.Whatsapp || 0,
+          entry.Journey || 0,
+          entry.APN || 0,
+          entry.WPN || 0,
+          entry['Error Count'] || 0,
+          (entry.Email || 0) + (entry.SMS || 0) + (entry.Whatsapp || 0) + (entry.Journey || 0) + (entry.APN || 0) + (entry.WPN || 0) + (entry['Error Count'] || 0)
+        ];
+        wsData.push(row);
+      }
+    });
+  }
+
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Campaign Tracker');
+
+  XLSX.writeFile(wb, `Campaign_Tracker_${year}_${String(month).padStart(2, '0')}.xlsx`);
+  showToast('✓ Exported!');
+}
+
+function importExcel() {
+  const file = document.getElementById('uploadFile').files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'binary' });
+      const ws = wb.Sheets['Campaign Tracker'] || wb.Sheets[Object.keys(wb.Sheets)[0]];
+      const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+
+      let currentDate = null;
+      data.slice(1).forEach(row => {
+        if (row[0]) {
+          const d = new Date(row[0]);
+          if (!isNaN(d)) currentDate = d.toISOString().split('T')[0];
+        }
+        
+        if (currentDate && row[1]) {
+          const member = row[1];
+          const values = {
+            Email: parseInt(row[2]) || 0,
+            SMS: parseInt(row[3]) || 0,
+            Whatsapp: parseInt(row[4]) || 0,
+            Journey: parseInt(row[5]) || 0,
+            APN: parseInt(row[6]) || 0,
+            WPN: parseInt(row[7]) || 0,
+            'Error Count': parseInt(row[8]) || 0
+          };
+          setEntry(currentDate, member, values);
+        }
+      });
+
+      renderCalendar();
+      updateSummary();
+      showToast('✓ Imported!');
+    } catch (err) {
+      showToast('Error: ' + err.message, true);
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+// ========== Helpers ==========
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['calendar', 'entry', 'summary'][i] === tab);
+  });
+  ['calendar', 'entry', 'summary'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+  });
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+}
+
+function showToast(msg, isWarn = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isWarn ? '#f59e0b' : '#00d4aa';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+init();
+</script>
+</body>
+</html>
